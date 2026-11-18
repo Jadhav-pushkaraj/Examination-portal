@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Slot - {{ exam.name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('student_examinations') }}" class="btn btn-outline-secondary btn-sm mb-3">
+        &larr; Back to Available Examinations
+    </a>
+    <h2 class="page-title mb-1">{{ exam.name }}</h2>
+    <p class="page-subtitle">Course: <strong class="text-dark">{{ exam.course.course_code }} &mdash; {{ exam.course.course_name }}</strong> &bull; Duration: <strong class="text-dark">{{ exam.duration_minutes }} minutes</strong></p>
+</div>
+
+{% if existing_booking %}
+<div class="card p-3 shadow-xs border-warning mb-4" style="background-color: #fffbeb; border-left: 4px solid var(--emp-warning);">
+    <div class="d-flex align-items-center">
+        <i class="bi bi-info-circle-fill fs-4 me-3 text-warning"></i>
+        <div>
+            <strong class="text-dark">You already hold an active reservation for this examination.</strong><br>
+            <span class="text-secondary">
+                Your booked slot: <strong>{{ existing_booking.slot.date }}</strong> at <strong>{{ existing_booking.slot.start_time.strftime('%H:%M') }}</strong> with Examiner <strong>{{ existing_booking.slot.examiner.full_name }}</strong>.
+            </span>
+            <a href="{{ url_for('student_dashboard') }}" class="fw-semibold ms-2">View on Dashboard &rarr;</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-dark"><i class="bi bi-calendar3 me-2 text-primary"></i>Available Examination Slots</span>
+        <span class="badge bg-primary">{{ available_slots|length }} Open Slots</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th>Slot Date</th>
+                        <th>Time Window</th>
+                        <th>Faculty Examiner</th>
+                        <th>Department</th>
+                        <th>Seat Capacity</th>
+                        <th class="text-end" style="width: 160px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for slot in available_slots %}
+                    <tr>
+                        <td class="fw-bold text-dark">{{ slot.date }}</td>
+                        <td class="font-mono">{{ slot.start_time.strftime('%H:%M') }} &mdash; {{ slot.end_time.strftime('%H:%M') }}</td>
+                        <td>
+                            <div class="fw-semibold text-primary">{{ slot.examiner.full_name }}</div>
+                        </td>
+                        <td class="text-secondary">{{ slot.examiner.examiner_profile.department if slot.examiner.examiner_profile else 'Academic Faculty' }}</td>
+                        <td>
+                            <span class="badge {% if slot.available_seats > 0 %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} font-mono">
+                                {{ slot.available_seats }} / {{ slot.capacity }} seats open
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            {% if existing_booking %}
+                                <button class="btn btn-secondary btn-sm py-1 px-3" disabled>Already Booked</button>
+                            {% elif not is_booking_open %}
+                                <button class="btn btn-secondary btn-sm py-1 px-3" disabled>Booking Closed</button>
+                            {% elif slot.available_seats <= 0 %}
+                                <button class="btn btn-danger btn-sm py-1 px-3" disabled>Slot Full</button>
+                            {% else %}
+                                <form action="{{ url_for('student_book_slot', slot_id=slot.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Confirm reserving this examination slot on {{ slot.date }} at {{ slot.start_time.strftime('%H:%M') }}?');">
+                                    <button type="submit" class="btn btn-success btn-sm py-1 px-3 fw-semibold">
+                                        <i class="bi bi-calendar-check me-1"></i> Reserve Seat
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="emp-empty-state py-5">
+                                <i class="bi bi-calendar2-x emp-empty-state-icon"></i>
+                                <div class="emp-empty-state-title">No examination slots available yet</div>
+                                <div class="emp-empty-state-desc">Examiners are preparing their evaluation schedules. Please check back shortly once slots are published.</div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

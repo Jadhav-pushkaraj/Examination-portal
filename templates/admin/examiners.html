@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Examiners - Admin EMP{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="page-title mb-1">Faculty Examiners</h2>
+        <p class="page-subtitle">Verify registrations, oversee faculty profiles, and authorize evaluation privileges</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addExaminerModal">
+        <i class="bi bi-person-plus-fill me-1"></i> Add Faculty Examiner
+    </button>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Examiner Name</th>
+                        <th>Username / ID</th>
+                        <th>Email Address</th>
+                        <th>Department</th>
+                        <th>Contact No</th>
+                        <th>Approval</th>
+                        <th>Account Status</th>
+                        <th class="text-end" style="width: 170px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for examiner in examiners %}
+                    <tr>
+                        <td class="font-mono text-muted">#{{ examiner.id }}</td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ examiner.full_name }}</div>
+                            {% if examiner.examiner_profile and examiner.examiner_profile.qualification %}
+                                <div class="text-muted small" style="font-size: 0.75rem;">{{ examiner.examiner_profile.qualification }}</div>
+                            {% endif %}
+                        </td>
+                        <td><code>{{ examiner.username }}</code></td>
+                        <td class="text-secondary">{{ examiner.email }}</td>
+                        <td>{{ examiner.examiner_profile.department if examiner.examiner_profile else 'Unassigned' }}</td>
+                        <td class="font-mono">{{ examiner.examiner_profile.contact_number if examiner.examiner_profile else '&mdash;'|safe }}</td>
+                        <td>
+                            {% if examiner.is_approved %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Approved</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if examiner.is_active %}
+                                <span class="badge bg-light text-dark border">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger">Deactivated</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex align-items-center gap-1">
+                                {% if not examiner.is_approved %}
+                                    <form action="{{ url_for('admin_approve_examiner', user_id=examiner.id) }}" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-success btn-sm py-1 px-2 fw-semibold" title="Approve Examiner">
+                                            <i class="bi bi-check-lg me-1"></i>Approve
+                                        </button>
+                                    </form>
+                                {% endif %}
+                                <form action="{{ url_for('admin_toggle_examiner_active', user_id=examiner.id) }}" method="POST" class="d-inline">
+                                    {% if examiner.is_active %}
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2" title="Deactivate Account">
+                                            Deactivate
+                                        </button>
+                                    {% else %}
+                                        <button type="submit" class="btn btn-outline-success btn-sm py-1 px-2" title="Reactivate Account">
+                                            Activate
+                                        </button>
+                                    {% endif %}
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="emp-empty-state">
+                                <i class="bi bi-person-badge emp-empty-state-icon"></i>
+                                <div class="emp-empty-state-title">No examiners registered yet</div>
+                                <div class="emp-empty-state-desc mb-3">Add faculty examiners manually or allow examiners to self-register via the portal.</div>
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addExaminerModal">
+                                    <i class="bi bi-person-plus-fill me-1"></i> Add Examiner
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Examiner Modal -->
+<div class="modal fade" id="addExaminerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('admin_examiners') }}" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-person-plus-fill me-2 text-primary"></i>Add Faculty Examiner</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Full Legal Name <span class="text-danger">*</span></label>
+                        <input type="text" name="full_name" class="form-control" placeholder="e.g. Dr. Ramesh Kumar" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Username / Faculty ID <span class="text-danger">*</span></label>
+                            <input type="text" name="username" class="form-control" placeholder="e.g. fac_rkumar" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email Address <span class="text-danger">*</span></label>
+                            <input type="email" name="email" class="form-control" placeholder="faculty@iitm.ac.in" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Initial Password</label>
+                        <input type="password" name="password" class="form-control" value="examiner123" required>
+                        <div class="form-text">Examiner can change their password after logging in.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Department <span class="text-danger">*</span></label>
+                        <input type="text" name="department" class="form-control" placeholder="e.g. Computer Science & Engineering" required>
+                    </div>
+                    <div class="row g-2 mb-1">
+                        <div class="col-md-6">
+                            <label class="form-label">Contact Number</label>
+                            <input type="text" name="contact_number" class="form-control" placeholder="+91 98765 43210">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Highest Qualification</label>
+                            <input type="text" name="qualification" class="form-control" placeholder="e.g. Ph.D">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Examiner Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

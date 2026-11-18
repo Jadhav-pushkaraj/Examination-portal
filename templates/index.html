@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Examination Management Portal{% endblock %}
+
+{% block content %}
+<div class="row align-items-center py-4 py-lg-5 g-4 g-lg-5">
+    <div class="col-lg-7">
+        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 mb-3 rounded-pill" style="background-color: #eff6ff; border: 1px solid #bfdbfe;">
+            <i class="bi bi-award text-primary"></i>
+            <span class="small fw-semibold text-primary">Official Academic Assessment Platform</span>
+        </div>
+
+        <h1 class="display-5 fw-bold mb-3" style="color: var(--emp-text-primary); letter-spacing: -0.03em;">
+            Examination Management Portal
+        </h1>
+        <p class="lead text-secondary mb-4" style="font-size: 1.1rem; line-height: 1.6;">
+            A centralized, dignified examination coordination system for IIT Madras students, faculty examiners, and academic administrators. Schedule viva slots, reserve examination seats, and conduct transparent rubric-based evaluations.
+        </p>
+
+        {% if not current_user.is_authenticated %}
+            <div class="d-flex flex-wrap gap-3">
+                <a href="{{ url_for('login') }}" class="btn btn-primary px-4 py-2">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In to Portal
+                </a>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-secondary px-4 py-2">
+                    <i class="bi bi-person-plus me-1"></i> Register as Student or Examiner
+                </a>
+            </div>
+        {% else %}
+            <div class="card p-3 shadow-xs border-primary" style="background-color: #f0f7ff; border-left: 4px solid var(--emp-primary);">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div>
+                        <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing: 0.05em;">Current Session</div>
+                        <div class="fw-bold text-dark fs-6">
+                            {{ current_user.full_name }}
+                            <span class="badge bg-primary ms-1">{{ current_user.role|title }}</span>
+                        </div>
+                    </div>
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary btn-sm px-3">
+                            Open Admin Dashboard <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    {% elif current_user.role == 'examiner' %}
+                        <a href="{{ url_for('examiner_dashboard') }}" class="btn btn-primary btn-sm px-3">
+                            Open Examiner Dashboard <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('student_dashboard') }}" class="btn btn-primary btn-sm px-3">
+                            Open Student Dashboard <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px;">
+            <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+                <span class="fw-bold text-dark small text-uppercase" style="letter-spacing: 0.05em;">
+                    <i class="bi bi-shield-check me-2 text-primary"></i>Role Matrix
+                </span>
+                <span class="badge bg-light text-muted border">Academic Access</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex gap-3 mb-3 pb-3 border-bottom">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary flex-shrink-0" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                        <i class="bi bi-shield-lock"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-1 text-dark">Administrator</h6>
+                        <p class="small text-muted mb-0">Full governance of academic courses, examination timelines, rubrics, and examiner authorizations.</p>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-3 mb-3 pb-3 border-bottom">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-success-subtle text-success flex-shrink-0" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                        <i class="bi bi-person-badge"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-1 text-dark">Faculty Examiner</h6>
+                        <p class="small text-muted mb-0">Publish availability during slot windows and grade candidates with structured criterion rubrics.</p>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-3">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-info-subtle text-info flex-shrink-0" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                        <i class="bi bi-mortarboard"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-1 text-dark">Student Candidate</h6>
+                        <p class="small text-muted mb-0">Explore open exams, self-book viva slots within active windows, and download certified scorecards.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <div class="col-md-4">
+        <div class="card h-100 p-3 card-hover-lift">
+            <div class="card-body">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 46px; height: 46px; background: #eff6ff; color: #1e40af;">
+                    <i class="bi bi-calendar2-range fs-5"></i>
+                </div>
+                <h5 class="fw-bold mb-2 text-dark">Structured Scheduling</h5>
+                <p class="text-muted small mb-0">
+                    Two-phase scheduling workflow ensures examiners first allocate sufficient slot capacity before students reserve their preferred examination windows.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100 p-3 card-hover-lift">
+            <div class="card-body">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 46px; height: 46px; background: #ecfdf5; color: #047857;">
+                    <i class="bi bi-card-checklist fs-5"></i>
+                </div>
+                <h5 class="fw-bold mb-2 text-dark">Objective Rubrics</h5>
+                <p class="text-muted small mb-0">
+                    Eliminate grading subjectivity with criterion-level breakdowns, explicit maximum marks, weightage calculation, and qualitative faculty feedback.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100 p-3 card-hover-lift">
+            <div class="card-body">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 46px; height: 46px; background: #f0f9ff; color: #0284c7;">
+                    <i class="bi bi-file-earmark-check fs-5"></i>
+                </div>
+                <h5 class="fw-bold mb-2 text-dark">Official Scorecards</h5>
+                <p class="text-muted small mb-0">
+                    Students instantly access and print institutional scorecards featuring detailed rubric assessments, examiner remarks, and date stamps.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - EMP{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="page-title mb-1">Administrative Overview</h2>
+        <p class="page-subtitle">Academic metrics, scheduling control, and examiner authorization</p>
+    </div>
+    
+    <form action="{{ url_for('admin_search') }}" method="GET" class="d-flex gap-2" style="max-width: 320px;">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+            <input type="text" name="keyword" class="form-control form-control-sm border-start-0" placeholder="Search student, exam, faculty..." required>
+            <button type="submit" class="btn btn-primary btn-sm px-3">Search</button>
+        </div>
+    </form>
+</div>
+
+<!-- Key Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="stat-card stat-card-primary h-100">
+            <div>
+                <span class="stat-label">Courses</span>
+                <div class="stat-value text-dark">{{ total_courses }}</div>
+            </div>
+            <a href="{{ url_for('admin_courses') }}" class="stat-link text-primary">Manage &rarr;</a>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="stat-card stat-card-info h-100">
+            <div>
+                <span class="stat-label">Examinations</span>
+                <div class="stat-value text-dark">{{ total_examinations }}</div>
+            </div>
+            <a href="{{ url_for('admin_examinations') }}" class="stat-link text-info">Manage &rarr;</a>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="stat-card stat-card-success h-100">
+            <div>
+                <span class="stat-label">Examiners</span>
+                <div class="stat-value text-dark">{{ total_examiners }}</div>
+            </div>
+            <a href="{{ url_for('admin_examiners') }}" class="stat-link text-success">View all &rarr;</a>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="stat-card stat-card-warning h-100">
+            <div>
+                <span class="stat-label">Students</span>
+                <div class="stat-value text-dark">{{ total_students }}</div>
+            </div>
+            <span class="small text-muted">Registered</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="stat-card stat-card-secondary h-100">
+            <div>
+                <span class="stat-label">Total Slots</span>
+                <div class="stat-value text-dark">{{ total_slots }}</div>
+            </div>
+            <a href="{{ url_for('admin_slots') }}" class="stat-link text-secondary">View slots &rarr;</a>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="stat-card stat-card-danger h-100">
+            <div>
+                <span class="stat-label">Bookings</span>
+                <div class="stat-value text-dark">{{ total_bookings }}</div>
+            </div>
+            <a href="{{ url_for('admin_bookings') }}" class="stat-link text-danger">Manage &rarr;</a>
+        </div>
+    </div>
+</div>
+
+{% if pending_examiners_count > 0 %}
+<div class="alert alert-warning d-flex align-items-center justify-content-between p-3 mb-4 shadow-xs" role="alert">
+    <div class="d-flex align-items-center">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+        <span><strong>Action Required:</strong> There are <strong>{{ pending_examiners_count }}</strong> examiner registration request(s) awaiting administrative approval.</span>
+    </div>
+    <a href="{{ url_for('admin_examiners') }}" class="btn btn-warning btn-sm fw-semibold">Review Pending Examiners</a>
+</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+    <!-- Chart Box -->
+    <div class="col-lg-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+                <span class="fw-bold text-dark"><i class="bi bi-bar-chart-fill text-primary me-2"></i>System Distribution Overview</span>
+                <span class="badge bg-light text-muted">Real-Time Data</span>
+            </div>
+            <div class="card-body p-3" style="min-height: 260px;">
+                <canvas id="adminStatsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Examinations List -->
+    <div class="col-lg-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark"><i class="bi bi-calendar3 me-2 text-info"></i>Active & Recent Examinations</span>
+                <a href="{{ url_for('admin_examinations') }}" class="btn btn-outline-secondary btn-sm">All Exams &rarr;</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead>
+                            <tr>
+                                <th>Exam Name</th>
+                                <th>Course</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exam in active_exams %}
+                            <tr>
+                                <td class="fw-semibold text-dark">{{ exam.name }}</td>
+                                <td><span class="badge bg-light text-dark">{{ exam.course.course_code }}</span></td>
+                                <td>{{ exam.exam_type }}</td>
+                                <td>
+                                    <span class="badge {% if exam.status == 'Booking Open' %}bg-success{% elif exam.status == 'Slot Creation' %}bg-primary{% elif exam.status == 'Completed' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">
+                                        {{ exam.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">No active examinations configured.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Student Slot Bookings -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-dark"><i class="bi bi-clock-history me-2 text-danger"></i>Recent Student Slot Reservations</span>
+        <a href="{{ url_for('admin_bookings') }}" class="btn btn-outline-secondary btn-sm">View All Bookings &rarr;</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Student Name</th>
+                        <th>Roll / Username</th>
+                        <th>Examination</th>
+                        <th>Date & Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in recent_bookings %}
+                    <tr>
+                        <td class="font-mono text-muted">#{{ b.id }}</td>
+                        <td class="fw-semibold text-dark">{{ b.student.full_name }}</td>
+                        <td><code>{{ b.student.username }}</code></td>
+                        <td>{{ b.slot.examination.name }}</td>
+                        <td>
+                            <span class="text-dark fw-medium">{{ b.slot.date }}</span>
+                            <span class="text-muted small">({{ b.slot.start_time.strftime('%H:%M') }})</span>
+                        </td>
+                        <td>
+                            <span class="badge {% if b.status == 'Booked' %}bg-primary{% elif b.status == 'Completed' %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ b.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">No student reservations recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('adminStatsChart');
+if (ctx) {
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Courses', 'Exams', 'Examiners', 'Students', 'Slots', 'Bookings'],
+            datasets: [{
+                label: 'System Count',
+                data: [
+                    {{ total_courses }},
+                    {{ total_examinations }},
+                    {{ total_examiners }},
+                    {{ total_students }},
+                    {{ total_slots }},
+                    {{ total_bookings }}
+                ],
+                backgroundColor: 'rgba(30, 58, 138, 0.8)',
+                hoverBackgroundColor: 'rgba(30, 58, 138, 1)',
+                borderColor: 'rgba(30, 58, 138, 1)',
+                borderWidth: 0,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                x: {
+                    grid: { display: false }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 },
+                    grid: { color: '#f1f5f9' }
+                }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

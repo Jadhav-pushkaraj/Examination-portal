@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Bookings - Admin EMP{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="page-title mb-1">Student Examination Reservations</h2>
+        <p class="page-subtitle">Audit booking records, track evaluation completions, and reschedule student slots</p>
+    </div>
+</div>
+
+<!-- Search & Filter Card -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-3">
+        <form method="GET" action="{{ url_for('admin_bookings') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control form-control-sm border-start-0" placeholder="Search by student name, roll number, or exam..." value="{{ query }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Booked" {% if status_filter == 'Booked' %}selected{% endif %}>Booked</option>
+                    <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                    <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a href="{{ url_for('admin_bookings') }}" class="btn btn-outline-secondary btn-sm w-100">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Student Name</th>
+                        <th>Roll Number</th>
+                        <th>Examination</th>
+                        <th>Slot Date & Time</th>
+                        <th>Examiner</th>
+                        <th>Status</th>
+                        <th>Marks</th>
+                        <th class="text-end" style="width: 140px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                    <tr>
+                        <td class="font-mono text-muted">#{{ b.id }}</td>
+                        <td class="fw-bold text-dark">{{ b.student.full_name }}</td>
+                        <td><code>{{ b.student.username }}</code></td>
+                        <td>{{ b.slot.examination.name }}</td>
+                        <td>
+                            <span class="fw-medium text-dark">{{ b.slot.date }}</span>
+                            <span class="text-muted small">({{ b.slot.start_time.strftime('%H:%M') }})</span>
+                        </td>
+                        <td>{{ b.slot.examiner.full_name }}</td>
+                        <td>
+                            <span class="badge {% if b.status == 'Booked' %}bg-primary{% elif b.status == 'Completed' %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ b.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if b.status == 'Completed' %}
+                                <span class="fw-bold text-success font-mono">{{ b.total_marks }} / {{ b.slot.examination.max_marks }}</span>
+                            {% else %}
+                                <span class="text-muted font-mono">&mdash;</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if b.status == 'Booked' %}
+                                <button class="btn btn-outline-secondary btn-sm py-1 px-2" data-bs-toggle="modal" data-bs-target="#rescheduleModal{{ b.id }}" title="Reschedule Booking">
+                                    <i class="bi bi-calendar-range me-1"></i>Reschedule
+                                </button>
+                            {% else %}
+                                <span class="text-muted small">&mdash;</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Reschedule Modal -->
+                    {% if b.status == 'Booked' %}
+                    <div class="modal fade" id="rescheduleModal{{ b.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form action="{{ url_for('admin_reschedule_booking', booking_id=b.id) }}" method="POST">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold text-dark">Reschedule Booking &bull; #{{ b.id }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="p-3 mb-3 rounded-3 bg-light border">
+                                            <div class="small text-muted mb-1">Student:</div>
+                                            <div class="fw-bold text-dark mb-2">{{ b.student.full_name }} ({{ b.student.username }})</div>
+                                            <div class="small text-muted mb-1">Current Slot:</div>
+                                            <div class="fw-semibold text-dark">{{ b.slot.examination.name }} &bull; {{ b.slot.date }} ({{ b.slot.start_time.strftime('%H:%M') }}) with {{ b.slot.examiner.full_name }}</div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Select Alternate Open Slot <span class="text-danger">*</span></label>
+                                            <select name="new_slot_id" class="form-select" required>
+                                                <option value="" disabled selected>Select an open slot for this examination...</option>
+                                                {% for s in available_slots if s.examination_id == b.slot.examination_id and s.id != b.slot_id %}
+                                                    <option value="{{ s.id }}">
+                                                        Slot #{{ s.id }} &bull; {{ s.date }} ({{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}) | Examiner: {{ s.examiner.full_name }} ({{ s.available_seats }} seats left)
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary">Confirm Reschedule</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="emp-empty-state">
+                                <i class="bi bi-journal-x emp-empty-state-icon"></i>
+                                <div class="emp-empty-state-title">No bookings match the filter criteria</div>
+                                <div class="emp-empty-state-desc">Try clearing search filters or check back after student registration windows open.</div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Booked Students & Evaluations - Examiner EMP{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="page-title mb-1">Booked Candidates & Evaluation</h2>
+        <p class="page-subtitle">Assess candidates reserved in your examination slots against official institutional rubrics</p>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Student Candidate</th>
+                        <th>Roll Number</th>
+                        <th>Email Address</th>
+                        <th>Examination</th>
+                        <th>Slot Date & Time</th>
+                        <th>Status</th>
+                        <th>Total Score</th>
+                        <th class="text-end" style="width: 150px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                    <tr>
+                        <td class="font-mono text-muted">#{{ b.id }}</td>
+                        <td class="fw-bold text-dark">{{ b.student.full_name }}</td>
+                        <td><code>{{ b.student.username }}</code></td>
+                        <td class="text-secondary">{{ b.student.email }}</td>
+                        <td>{{ b.slot.examination.name }}</td>
+                        <td>
+                            <span class="fw-medium text-dark">{{ b.slot.date }}</span>
+                            <span class="text-muted small">({{ b.slot.start_time.strftime('%H:%M') }} - {{ b.slot.end_time.strftime('%H:%M') }})</span>
+                        </td>
+                        <td>
+                            <span class="badge {% if b.status == 'Completed' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                {{ b.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if b.status == 'Completed' %}
+                                <strong class="text-success font-mono">{{ b.total_marks }} / {{ b.slot.examination.max_marks }}</strong>
+                            {% else %}
+                                <span class="text-muted font-mono">Not Graded</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if b.status == 'Booked' %}
+                                <a href="{{ url_for('examiner_evaluate', booking_id=b.id) }}" class="btn btn-primary btn-sm py-1 px-3">
+                                    <i class="bi bi-pencil-square me-1"></i> Grade
+                                </a>
+                            {% else %}
+                                <a href="{{ url_for('examiner_evaluate', booking_id=b.id) }}" class="btn btn-outline-secondary btn-sm py-1 px-2">
+                                    <i class="bi bi-eye me-1"></i> View / Edit
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="emp-empty-state">
+                                <i class="bi bi-people emp-empty-state-icon"></i>
+                                <div class="emp-empty-state-title">No candidates currently reserved</div>
+                                <div class="emp-empty-state-desc">Once students reserve slots from your published schedule, they will appear here for rubric evaluation.</div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

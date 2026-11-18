@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile - Student EMP{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-2">
+    <div class="col-md-7 col-lg-6 col-xl-5">
+        <div class="card shadow-sm border-0" style="border: 1px solid #e2e8f0; border-radius: 14px;">
+            <div class="card-header bg-white py-3 border-bottom d-flex align-items-center">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle me-3" style="width: 44px; height: 44px; background: #f0f9ff; color: #0284c7;">
+                    <i class="bi bi-person-circle fs-4"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Student Candidate Profile</h5>
+                    <p class="text-muted small mb-0">Manage your contact details and academic identity</p>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <form action="{{ url_for('student_profile') }}" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Roll Number / Student ID</label>
+                        <input type="text" class="form-control bg-light font-mono" value="{{ current_user.username }}" disabled>
+                        <div class="form-text">Roll number is permanently mapped to your student academic record.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Full Legal Name <span class="text-danger">*</span></label>
+                        <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Registered Email Address <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" value="{{ current_user.email }}" required>
+                        <div class="form-text">Examination slot confirmations and notifications will be sent to this email.</div>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary py-2 fw-semibold">
+                            <i class="bi bi-save me-1"></i> Update Profile Details
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

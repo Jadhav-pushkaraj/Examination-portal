@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - Examination Management Portal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4 py-md-5">
+    <div class="col-md-8 col-lg-6 col-xl-5">
+        <div class="card shadow-sm border-0" style="border: 1px solid #e2e8f0; border-radius: 14px;">
+            <div class="card-header bg-white text-center pt-4 pb-3 border-bottom-0">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 52px; height: 52px; background: #ecfdf5; color: #047857;">
+                    <i class="bi bi-person-plus-fill fs-3"></i>
+                </div>
+                <h4 class="fw-bold mb-1 text-dark">Create an Account</h4>
+                <p class="text-muted small mb-0">Register as an IIT Madras Student or Faculty Examiner</p>
+            </div>
+
+            <div class="card-body px-4 py-3">
+                <form action="{{ url_for('register') }}" method="POST">
+                    
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Register As <span class="text-danger">*</span></label>
+                        <select class="form-select" id="role" name="role" required onchange="toggleExaminerFields()">
+                            <option value="student" {% if request.args.get('role') != 'examiner' %}selected{% endif %}>Student Candidate</option>
+                            <option value="examiner" {% if request.args.get('role') == 'examiner' %}selected{% endif %}>Faculty Examiner</option>
+                        </select>
+                        <div class="form-text small" id="roleNote">
+                            Students receive immediate access upon registration.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="full_name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="full_name" name="full_name" placeholder="Enter your full legal name" required>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="username" class="form-label">Username / Roll No <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="username" name="username" placeholder="e.g. 21f1000000" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="student@study.iitm.ac.in" required>
+                        </div>
+                    </div>
+
+                    <!-- Additional Examiner Fields -->
+                    <div id="examinerFields" style="display: none;" class="p-3 mb-3 rounded-3" style="background-color: #fffbeb; border: 1px solid #fde68a;">
+                        <div class="alert alert-warning small py-2 mb-3">
+                            <i class="bi bi-info-circle-fill me-1"></i> Examiner registrations must be verified and approved by the Administrator prior to login.
+                        </div>
+                        <div class="mb-3">
+                            <label for="department" class="form-label">Academic Department <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="department" name="department" placeholder="e.g. Computer Science & Engineering">
+                        </div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-md-6">
+                                <label for="contact_number" class="form-label">Contact Number</label>
+                                <input type="text" class="form-control" id="contact_number" name="contact_number" placeholder="+91 98765 43210">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="qualification" class="form-label">Highest Qualification</label>
+                                <input type="text" class="form-control" id="qualification" name="qualification" placeholder="e.g. Ph.D, M.Tech">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Passwords -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" id="password" name="password" minlength="6" placeholder="Min. 6 chars" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="confirm_password" class="form-label">Confirm Password <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="6" placeholder="Re-enter password" required>
+                        </div>
+                    </div>
+
+                    <div class="d-grid mb-2">
+                        <button type="submit" class="btn btn-primary py-2 fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i> Complete Registration
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card-footer bg-light text-center py-3 border-top" style="border-radius: 0 0 14px 14px;">
+                <span class="text-muted small">Already hold an account?</span>
+                <a href="{{ url_for('login') }}" class="small fw-semibold ms-1">Sign In here &rarr;</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleExaminerFields() {
+    var role = document.getElementById('role').value;
+    var examinerFields = document.getElementById('examinerFields');
+    var roleNote = document.getElementById('roleNote');
+    var deptInput = document.getElementById('department');
+
+    if (role === 'examiner') {
+        examinerFields.style.display = 'block';
+        deptInput.setAttribute('required', 'required');
+        roleNote.innerText = 'Examiner registration requires Admin approval before login.';
+        roleNote.className = 'form-text text-warning small';
+    } else {
+        examinerFields.style.display = 'none';
+        deptInput.removeAttribute('required');
+        roleNote.innerText = 'Students get immediate access upon registration.';
+        roleNote.className = 'form-text text-muted small';
+    }
+}
+window.addEventListener('DOMContentLoaded', toggleExaminerFields);
+</script>
+{% endblock %}

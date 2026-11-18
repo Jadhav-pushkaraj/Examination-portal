@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Search Results - Admin EMP{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm mb-2">
+        &larr; Back to Dashboard
+    </a>
+    <h2 class="page-title mb-1">Search Results</h2>
+    <p class="page-subtitle">Matches identified for query &ldquo;<strong class="text-dark">{{ keyword }}</strong>&rdquo;</p>
+</div>
+
+<!-- Matching Examinations -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-dark"><i class="bi bi-calendar3 me-2 text-primary"></i>Matching Examinations</span>
+        <span class="badge bg-light text-muted border">{{ examinations|length }} found</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Name</th>
+                        <th>Course</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th class="text-end" style="width: 100px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in examinations %}
+                    <tr>
+                        <td class="font-mono text-muted">#{{ exam.id }}</td>
+                        <td class="fw-bold text-dark">{{ exam.name }}</td>
+                        <td><span class="badge bg-light text-dark font-mono border">{{ exam.course.course_code }}</span></td>
+                        <td><span class="badge bg-info-subtle text-info">{{ exam.exam_type }}</span></td>
+                        <td><span class="badge bg-secondary">{{ exam.status }}</span></td>
+                        <td class="text-end">
+                            <a href="{{ url_for('admin_examinations') }}" class="btn btn-sm btn-outline-primary py-1 px-2">Manage</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">No examinations matched your query.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Matching Examiners -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-dark"><i class="bi bi-person-badge me-2 text-success"></i>Matching Faculty Examiners</span>
+        <span class="badge bg-light text-muted border">{{ examiners|length }} found</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Faculty Name</th>
+                        <th>Username</th>
+                        <th>Email Address</th>
+                        <th>Department</th>
+                        <th>Authorization Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ex in examiners %}
+                    <tr>
+                        <td class="font-mono text-muted">#{{ ex.id }}</td>
+                        <td class="fw-bold text-dark">{{ ex.full_name }}</td>
+                        <td><code>{{ ex.username }}</code></td>
+                        <td>{{ ex.email }}</td>
+                        <td>{{ ex.examiner_profile.department if ex.examiner_profile else 'Unassigned' }}</td>
+                        <td>
+                            <span class="badge {% if ex.is_approved %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                {{ 'Approved' if ex.is_approved else 'Pending Approval' }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">No examiners matched your query.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Matching Students -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-dark"><i class="bi bi-mortarboard me-2 text-info"></i>Matching Students</span>
+        <span class="badge bg-light text-muted border">{{ students|length }} found</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Student Name</th>
+                        <th>Roll Number</th>
+                        <th>Email Address</th>
+                        <th>Account Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for st in students %}
+                    <tr>
+                        <td class="font-mono text-muted">#{{ st.id }}</td>
+                        <td class="fw-bold text-dark">{{ st.full_name }}</td>
+                        <td><code>{{ st.username }}</code></td>
+                        <td>{{ st.email }}</td>
+                        <td><span class="badge bg-success">Active</span></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">No students matched your query.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

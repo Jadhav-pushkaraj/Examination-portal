@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+
+{% block title %}Examiner Dashboard - EMP{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="page-title mb-1">Faculty Examiner Workspace</h2>
+        <p class="page-subtitle">Welcome back, <strong class="text-dark">{{ current_user.full_name }}</strong> &bull; {{ current_user.examiner_profile.department if current_user.examiner_profile else 'Academic Department' }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('examiner_slots') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-calendar-plus me-1"></i> Manage Slots
+        </a>
+        <a href="{{ url_for('examiner_students') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-check2-square me-1"></i> Grade Candidates
+        </a>
+    </div>
+</div>
+
+<!-- Metrics Overview -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-primary h-100">
+            <div>
+                <span class="stat-label">My Slots Created</span>
+                <div class="stat-value text-dark">{{ total_slots }}</div>
+            </div>
+            <a href="{{ url_for('examiner_slots') }}" class="stat-link text-primary">Manage slots &rarr;</a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-info h-100">
+            <div>
+                <span class="stat-label">Students Booked</span>
+                <div class="stat-value text-dark">{{ total_bookings }}</div>
+            </div>
+            <a href="{{ url_for('examiner_students') }}" class="stat-link text-info">View candidates &rarr;</a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-warning h-100">
+            <div>
+                <span class="stat-label">Pending Grading</span>
+                <div class="stat-value text-dark">{{ pending_evaluations }}</div>
+            </div>
+            <span class="small text-muted">Awaiting evaluation</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-success h-100">
+            <div>
+                <span class="stat-label">Evaluated</span>
+                <div class="stat-value text-dark">{{ completed_evaluations }}</div>
+            </div>
+            <span class="small text-muted">Completed & signed</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Progress Chart -->
+    <div class="col-lg-5">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+                <span class="fw-bold text-dark"><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Evaluation Metrics</span>
+                <span class="badge bg-light text-muted">Summary</span>
+            </div>
+            <div class="card-body p-3" style="min-height: 250px;">
+                <canvas id="examinerProgressChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recently Booked Students -->
+    <div class="col-lg-7">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark"><i class="bi bi-clock-history me-2 text-warning"></i>Recently Reserved Candidates</span>
+                <a href="{{ url_for('examiner_students') }}" class="btn btn-outline-secondary btn-sm py-1 px-2">All Candidates &rarr;</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Roll Number</th>
+                                <th>Exam</th>
+                                <th>Slot Date & Time</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in recent_students %}
+                            <tr>
+                                <td class="fw-bold text-dark">{{ b.student.full_name }}</td>
+                                <td><code>{{ b.student.username }}</code></td>
+                                <td>{{ b.slot.examination.name }}</td>
+                                <td>
+                                    <span class="fw-medium text-dark">{{ b.slot.date }}</span>
+                                    <span class="text-muted small">({{ b.slot.start_time.strftime('%H:%M') }})</span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if b.status == 'Completed' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                        {{ b.status }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ url_for('examiner_evaluate', booking_id=b.id) }}" class="btn btn-sm py-1 px-2 {% if b.status == 'Completed' %}btn-outline-secondary{% else %}btn-primary{% endif %}">
+                                        {% if b.status == 'Completed' %}Review{% else %}Grade{% endif %}
+                                    </a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center text-muted py-4">No candidates currently reserved in your examination slots.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Active Examinations Open for Slot Creation -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-dark"><i class="bi bi-calendar-check me-2 text-info"></i>Examinations Open for Slot Allocation</span>
+        <span class="badge bg-light text-muted border">Active Windows</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th>Course</th>
+                        <th>Examination Name</th>
+                        <th>Type</th>
+                        <th>Duration</th>
+                        <th>Slot Creation Period</th>
+                        <th>Phase</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in examinations %}
+                    <tr>
+                        <td><span class="badge bg-light text-dark font-mono border">{{ exam.course.course_code }}</span></td>
+                        <td class="fw-bold text-dark">{{ exam.name }}</td>
+                        <td><span class="badge bg-info-subtle text-info">{{ exam.exam_type }}</span></td>
+                        <td>{{ exam.duration_minutes }} mins</td>
+                        <td class="text-secondary">{{ exam.slot_creation_start_date }} &mdash; {{ exam.slot_creation_end_date }}</td>
+                        <td><span class="badge bg-primary">{{ exam.status }}</span></td>
+                        <td class="text-end">
+                            <a href="{{ url_for('examiner_slots') }}" class="btn btn-outline-primary btn-sm py-1 px-2">
+                                <i class="bi bi-plus-lg me-1"></i>Add Slot
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No examinations are currently in the slot creation phase.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('examinerProgressChart');
+if (ctx) {
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Slots Created', 'Candidates Booked', 'Pending', 'Evaluated'],
+            datasets: [{
+                label: 'Count',
+                data: [
+                    {{ total_slots }},
+                    {{ total_bookings }},
+                    {{ pending_evaluations }},
+                    {{ completed_evaluations }}
+                ],
+                backgroundColor: [
+                    'rgba(30, 58, 138, 0.8)',
+                    'rgba(2, 132, 199, 0.8)',
+                    'rgba(217, 119, 6, 0.8)',
+                    'rgba(5, 150, 105, 0.8)'
+                ],
+                borderWidth: 0,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 },
+                    grid: { color: '#f1f5f9' }
+                }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

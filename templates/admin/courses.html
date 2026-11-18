@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Courses - Admin EMP{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="page-title mb-1">Academic Courses</h2>
+        <p class="page-subtitle">Configure curriculum courses and associate examination tracks</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+        <i class="bi bi-plus-lg me-1"></i> Add New Course
+    </button>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 70px;">ID</th>
+                        <th>Course Code</th>
+                        <th>Course Name</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Associated Exams</th>
+                        <th class="text-end" style="width: 140px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for course in courses %}
+                    <tr>
+                        <td class="font-mono text-muted">#{{ course.id }}</td>
+                        <td>
+                            <span class="badge bg-light text-dark font-mono fw-bold px-2 py-1 border">
+                                {{ course.course_code }}
+                            </span>
+                        </td>
+                        <td class="fw-semibold text-dark">{{ course.course_name }}</td>
+                        <td class="small text-muted" style="max-width: 320px;">
+                            {{ course.description or 'No syllabus outline provided.' }}
+                        </td>
+                        <td>
+                            <span class="badge {% if course.status == 'Active' %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ course.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-secondary border">
+                                <i class="bi bi-mortarboard me-1"></i>{{ course.examinations|length }} exam(s)
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal{{ course.id }}" title="Edit Course">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form action="{{ url_for('admin_delete_course', course_id=course.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this course and all associated examinations?');">
+                                    <button type="submit" class="btn btn-outline-danger" title="Delete Course">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Edit Course Modal -->
+                    <div class="modal fade" id="editModal{{ course.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form action="{{ url_for('admin_edit_course', course_id=course.id) }}" method="POST">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold text-dark">Edit Course &bull; {{ course.course_code }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Course Name</label>
+                                            <input type="text" name="course_name" class="form-control" value="{{ course.course_name }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Description / Syllabus Overview</label>
+                                            <textarea name="description" class="form-control" rows="3">{{ course.description }}</textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Status</label>
+                                            <select name="status" class="form-select">
+                                                <option value="Active" {% if course.status == 'Active' %}selected{% endif %}>Active</option>
+                                                <option value="Inactive" {% if course.status == 'Inactive' %}selected{% endif %}>Inactive</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="emp-empty-state">
+                                <i class="bi bi-book emp-empty-state-icon"></i>
+                                <div class="emp-empty-state-title">No courses registered yet</div>
+                                <div class="emp-empty-state-desc mb-3">Begin by establishing your first academic course in the portal.</div>
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+                                    <i class="bi bi-plus-lg me-1"></i> Add Course Now
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Course Modal -->
+<div class="modal fade" id="addCourseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('admin_courses') }}" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-journal-plus me-2 text-primary"></i>Add New Course</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="course_code" class="form-label">Course Code <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control font-mono" id="course_code" name="course_code" placeholder="e.g. CS1001, MA2002" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="course_name" class="form-label">Course Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="course_name" name="course_name" placeholder="e.g. Modern Application Development I" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description / Syllabus Summary</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" placeholder="Brief outline of course topics, prerequisite knowledge..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="Active" selected>Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Course</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

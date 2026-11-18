@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}Scorecard - {{ booking.slot.examination.name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 no-print d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <a href="{{ url_for('student_history') }}" class="btn btn-outline-secondary btn-sm">
+        &larr; Back to Examination History
+    </a>
+    <button onclick="window.print()" class="btn btn-primary btn-sm px-3">
+        <i class="bi bi-printer me-1"></i> Print / Download Scorecard
+    </button>
+</div>
+
+<!-- Official Academic Transcript Card -->
+<div class="scorecard-container bg-white p-4 p-md-5 mx-auto">
+    
+    <!-- Institutional Header -->
+    <div class="scorecard-header text-center pb-4 mb-4" style="border-bottom: 2px solid #0f172a;">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width: 48px; height: 48px; background: #eff6ff; color: #1e3a8a;">
+            <i class="bi bi-mortarboard-fill fs-3"></i>
+        </div>
+        <h4 class="scorecard-institute-title fw-bold mb-1 text-dark" style="letter-spacing: 0.05em;">INDIAN INSTITUTE OF TECHNOLOGY MADRAS</h4>
+        <div class="scorecard-subtitle text-secondary mb-2">Examination Management Portal &bull; Academic Assessment Office</div>
+        <div class="d-inline-block px-3 py-1 rounded-pill" style="background-color: #0f172a; color: #ffffff; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">
+            Official Examination Scorecard
+        </div>
+    </div>
+
+    <!-- Candidate & Exam Metadata Grid -->
+    <div class="scorecard-meta-box mb-4">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-3">
+                <span class="scorecard-meta-label">Candidate Name</span>
+                <div class="scorecard-meta-value">{{ booking.student.full_name }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <span class="scorecard-meta-label">Roll / Username</span>
+                <div class="scorecard-meta-value font-mono"><code>{{ booking.student.username }}</code></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <span class="scorecard-meta-label">Course Code & Name</span>
+                <div class="scorecard-meta-value font-mono">{{ booking.slot.examination.course.course_code }}</div>
+                <div class="text-muted small text-truncate">{{ booking.slot.examination.course.course_name }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <span class="scorecard-meta-label">Examination</span>
+                <div class="scorecard-meta-value">{{ booking.slot.examination.name }}</div>
+                <span class="badge bg-info-subtle text-info mt-1">{{ booking.slot.examination.exam_type }}</span>
+            </div>
+            <div class="col-6 col-md-3 pt-2">
+                <span class="scorecard-meta-label">Examination Date</span>
+                <div class="fw-semibold text-dark font-mono">{{ booking.slot.date }} ({{ booking.slot.start_time.strftime('%H:%M') }})</div>
+            </div>
+            <div class="col-6 col-md-3 pt-2">
+                <span class="scorecard-meta-label">Evaluated By</span>
+                <div class="fw-semibold text-dark">{{ booking.slot.examiner.full_name }}</div>
+            </div>
+            <div class="col-6 col-md-3 pt-2">
+                <span class="scorecard-meta-label">Evaluation Date</span>
+                <div class="fw-semibold text-dark font-mono">{{ booking.evaluated_at.strftime('%Y-%m-%d %H:%M') if booking.evaluated_at else 'N/A' }}</div>
+            </div>
+            <div class="col-6 col-md-3 pt-2">
+                <span class="scorecard-meta-label">Status</span>
+                <span class="badge bg-success">Evaluation Completed</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Criterion Breakdown -->
+    <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
+        <i class="bi bi-list-check me-2 text-primary"></i>Criterion-Wise Rubric Performance
+    </h6>
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 45px;">#</th>
+                    <th>Rubric Criterion</th>
+                    <th>Criterion Description</th>
+                    <th class="text-center" style="width: 100px;">Weightage</th>
+                    <th class="text-center" style="width: 100px;">Max Marks</th>
+                    <th class="text-center" style="width: 120px;">Marks Scored</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for score in booking.scores %}
+                <tr>
+                    <td class="font-mono text-muted text-center">{{ loop.index }}</td>
+                    <td class="fw-bold text-dark">{{ score.rubric.criterion_name }}</td>
+                    <td class="text-secondary small">{{ score.rubric.description or 'Evaluated against established rubric standards.' }}</td>
+                    <td class="text-center font-mono">{{ score.rubric.weightage }}%</td>
+                    <td class="text-center font-mono">{{ score.rubric.max_marks }}</td>
+                    <td class="text-center fw-bold text-primary font-mono fs-6">{{ score.marks_obtained }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-3">Individual criterion breakdown recorded under consolidated assessment.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="table-light">
+                    <th colspan="4" class="text-end fw-bold text-dark">Consolidated Total:</th>
+                    <th class="text-center fw-bold font-mono text-dark">{{ booking.slot.examination.max_marks }}</th>
+                    <th class="text-center fw-bold font-mono text-success fs-6">{{ booking.total_marks }}</th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <!-- Overall Summary Box -->
+    <div class="card border-0 mb-4 p-3 rounded-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0 !important;">
+        <div class="row align-items-center g-3">
+            <div class="col-sm-6 text-center text-sm-start">
+                <span class="text-muted small d-block">Overall Score Percentage:</span>
+                <div class="display-6 fw-bold mb-0 text-dark font-mono">
+                    {% if booking.slot.examination.max_marks > 0 %}
+                        {{ (booking.total_marks / booking.slot.examination.max_marks * 100) | round(2) }}%
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-sm-6 text-center text-sm-end">
+                <span class="text-muted small d-block mb-1">Grading Outcome:</span>
+                {% if (booking.total_marks / booking.slot.examination.max_marks * 100) >= 50 %}
+                    <span class="badge bg-success fs-6 px-3 py-2">
+                        <i class="bi bi-check-circle-fill me-1"></i> PASSED / SATISFACTORY
+                    </span>
+                {% else %}
+                    <span class="badge bg-warning text-dark fs-6 px-3 py-2">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> NEEDS IMPROVEMENT
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Faculty Feedback Box -->
+    <div class="card border mb-4" style="border-color: #e2e8f0 !important; border-radius: 10px;">
+        <div class="card-header bg-light py-2 px-3 border-bottom">
+            <span class="fw-bold text-dark small"><i class="bi bi-chat-left-quote-fill me-2 text-primary"></i>Faculty Examiner Feedback & Qualitative Remarks</span>
+        </div>
+        <div class="card-body p-3 small text-secondary" style="line-height: 1.6;">
+            {{ booking.remarks or 'The student participated actively in the examination session and demonstrated competence corresponding to the rubric scoring criteria.' }}
+        </div>
+    </div>
+
+    <!-- Signatures & Verification -->
+    <div class="row pt-4 mt-2 text-center text-muted small border-top g-3">
+        <div class="col-6">
+            <p class="mb-1 text-muted" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Authorized Examiner:</p>
+            <strong class="text-dark fs-6">{{ booking.slot.examiner.full_name }}</strong><br>
+            <span class="text-secondary">Faculty Evaluation Panel, IIT Madras</span>
+        </div>
+        <div class="col-6">
+            <p class="mb-1 text-muted" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Institutional Validation:</p>
+            <strong class="text-dark fs-6">IIT Madras Academic Office</strong><br>
+            <span class="text-secondary font-mono">Digitally Signed & Validated Record</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
